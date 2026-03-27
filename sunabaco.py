@@ -1,1 +1,63 @@
-{"nbformat":4,"nbformat_minor":0,"metadata":{"colab":{"provenance":[],"authorship_tag":"ABX9TyNCkh2idTixG7kPXyAjxbBQ"},"kernelspec":{"name":"python3","display_name":"Python 3"},"language_info":{"name":"python"}},"cells":[{"cell_type":"code","source":["import requests\n","from bs4 import BeautifulSoup\n","import json\n","import os\n","\n","url = \"https://sunabaco.com/event/\"\n","\n","headers = {\n","    \"User-Agent\": \"Mozilla/5.0\"\n","}\n","\n","res = requests.get(url, headers=headers)\n","soup = BeautifulSoup(res.text, \"html.parser\")\n","\n","events = []\n","\n","for a in soup.select(\"a\"):\n","    text = a.text.strip()\n","    href = a.get(\"href\")\n","\n","    if href and \"/event/\" in str(href) and text:\n","        events.append(text)\n","\n","events = list(set(events))\n","\n","# ===== 保存ファイル =====\n","FILE = \"events.json\"\n","\n","# 前回データ\n","if os.path.exists(FILE):\n","    with open(FILE, \"r\") as f:\n","        old_events = json.load(f)\n","else:\n","    old_events = []\n","\n","# 新しいイベント\n","new_events = [e for e in events if e not in old_events]\n","\n","print(\"新しいイベント👇\")\n","for e in new_events:\n","    print(e)\n","\n","# 保存\n","with open(FILE, \"w\") as f:\n","    json.dump(events, f)\n","import smtplib\n","from email.mime.text import MIMEText\n","#メール\n","if new_events:\n","\n","    body = \"\\n\".join(new_events)\n","\n","    msg = MIMEText(body)\n","    msg[\"Subject\"] = \"SUNABACO 新イベント\"\n","    msg[\"From\"] = \"\tcsma25057@g.nihon-u.ac.jp\"\n","    msg[\"To\"] = \"\tcsma25057@g.nihon-u.ac.jp\"\n","\n","    smtp = smtplib.SMTP_SSL(\"smtp.gmail.com\", 465)\n","    smtp.login(\"\tcsma25057@g.nihon-u.ac.jp\", \"sxqk hidf wsum dnjd\")\n","    smtp.send_message(msg)\n","    smtp.quit()\n","\n","    print(\"メール送信しました！\")"],"metadata":{"colab":{"base_uri":"https://localhost:8080/"},"id":"7DVyVSEXQwWg","executionInfo":{"status":"ok","timestamp":1774631307998,"user_tz":-540,"elapsed":822,"user":{"displayName":"G13数学-5057須田雅大","userId":"06408414926626219868"}},"outputId":"eee89244-f589-4062-a892-374cc7c78a4f"},"execution_count":null,"outputs":[{"output_type":"stream","name":"stdout","text":["新しいイベント👇\n"]}]}]}
+import requests
+from bs4 import BeautifulSoup
+import json
+import os
+import smtplib
+from email.mime.text import MIMEText
+
+EMAIL = os.getenv("EMAIL")
+PASSWORD = os.getenv("PASSWORD")
+
+url = "https://sunabaco.com/event/"
+
+headers = {
+    "User-Agent": "Mozilla/5.0"
+}
+
+res = requests.get(url, headers=headers)
+soup = BeautifulSoup(res.text, "html.parser")
+
+events = []
+
+for a in soup.select("a"):
+    text = a.text.strip()
+    href = a.get("href")
+
+    if href and "/event/" in str(href) and text:
+        events.append(text)
+
+events = list(set(events))
+
+FILE = "events.json"
+
+if os.path.exists(FILE):
+    with open(FILE, "r") as f:
+        old_events = json.load(f)
+else:
+    old_events = []
+
+new_events = [e for e in events if e not in old_events]
+
+print("新しいイベント👇")
+for e in new_events:
+    print(e)
+
+if new_events:
+
+    body = "\n".join(new_events)
+
+    msg = MIMEText(body)
+    msg["Subject"] = "SUNABACO 新イベント"
+    msg["From"] = EMAIL
+    msg["To"] = EMAIL
+
+    smtp = smtplib.SMTP_SSL("smtp.gmail.com", 465)
+    smtp.login(EMAIL, PASSWORD)
+    smtp.send_message(msg)
+    smtp.quit()
+
+    print("メール送信しました！")
+
+with open(FILE, "w") as f:
+    json.dump(events, f)
+
